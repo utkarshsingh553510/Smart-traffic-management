@@ -1,0 +1,345 @@
+{% extends "base.html" %}
+
+{% block title %}Batch Upload - Smart Traffic Management{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-upload me-2"></i>Batch Traffic Prediction</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label for="file" class="form-label">Upload CSV File</label>
+                        <input type="file" class="form-control" id="file" name="file" accept=".csv" required>
+                        <div class="form-text">
+                            Upload a CSV file with traffic data for batch predictions
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-cloud-upload-alt me-2"></i>Upload and Predict
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- CSV Format Info -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-file-csv me-2"></i>Required CSV Format</h6>
+            </div>
+            <div class="card-body">
+                <p class="small mb-3">Your CSV file must contain the following columns:</p>
+                
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped">
+                        <thead>
+                            <tr>
+                                <th>Column</th>
+                                <th>Type</th>
+                                <th>Range</th>
+                                <th>Description</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>vehicle_count</code></td>
+                                <td>Integer</td>
+                                <td>0-1000</td>
+                                <td>Number of vehicles</td>
+                            </tr>
+                            <tr>
+                                <td><code>hour</code></td>
+                                <td>Integer</td>
+                                <td>0-23</td>
+                                <td>Hour of day (24-hour format)</td>
+                            </tr>
+                            <tr>
+                                <td><code>day_of_week</code></td>
+                                <td>Integer</td>
+                                <td>0-6</td>
+                                <td>0=Monday, 6=Sunday</td>
+                            </tr>
+                            <tr>
+                                <td><code>weather_condition</code></td>
+                                <td>Integer</td>
+                                <td>0-3</td>
+                                <td>0=Clear, 1=Rain, 2=Snow, 3=Fog</td>
+                            </tr>
+                            <tr>
+                                <td><code>road_type</code></td>
+                                <td>Integer</td>
+                                <td>0-3</td>
+                                <td>0=Highway, 1=Arterial, 2=Local, 3=Residential</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="alert alert-info">
+                    <strong>Example CSV:</strong><br>
+                    <small class="font-monospace">
+                        vehicle_count,hour,day_of_week,weather_condition,road_type<br>
+                        150,8,1,0,1<br>
+                        300,17,4,1,0<br>
+                        75,14,6,0,3
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Sample Data Generator -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-download me-2"></i>Sample Data</h6>
+            </div>
+            <div class="card-body">
+                <p class="small mb-3">Generate sample CSV data for testing:</p>
+                <button type="button" class="btn btn-outline-secondary w-100" onclick="generateSampleCSV()">
+                    <i class="fas fa-file-download me-2"></i>Download Sample CSV
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6">
+        {% if results %}
+        <!-- Results Summary -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Prediction Results</h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-3">
+                    <h4 class="text-primary">{{ total_predictions }}</h4>
+                    <small class="text-muted">Total Predictions Made</small>
+                </div>
+                
+                {% if results_chart %}
+                    <div id="resultsChart" style="height: 300px;"></div>
+                {% endif %}
+                
+                <div class="d-grid gap-2 mt-3">
+                    <button class="btn btn-success" onclick="downloadResults()">
+                        <i class="fas fa-download me-2"></i>Download Results
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Table -->
+        <div class="card mt-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="fas fa-table me-2"></i>Detailed Results</h6>
+                <small class="text-muted">Showing {{ results|length }} records</small>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-sm table-striped">
+                        <thead class="sticky-top bg-dark">
+                            <tr>
+                                <th>Vehicles</th>
+                                <th>Hour</th>
+                                <th>Day</th>
+                                <th>Weather</th>
+                                <th>Road</th>
+                                <th>Prediction</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for result in results[:50] %}
+                            <tr>
+                                <td>{{ result.vehicle_count }}</td>
+                                <td>{{ "%02d:00"|format(result.hour) }}</td>
+                                <td>
+                                    {% set days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}
+                                    {{ days[result.day_of_week] }}
+                                </td>
+                                <td>
+                                    {% set weather_icons = {0: 'sun', 1: 'cloud-rain', 2: 'snowflake', 3: 'smog'} %}
+                                    {% set weather_colors = {0: 'warning', 1: 'info', 2: 'light', 3: 'secondary'} %}
+                                    <i class="fas fa-{{ weather_icons[result.weather_condition] }} text-{{ weather_colors[result.weather_condition] }}"></i>
+                                </td>
+                                <td>
+                                    {% set roads = ['Hwy', 'Art', 'Loc', 'Res'] %}
+                                    {{ roads[result.road_type] }}
+                                </td>
+                                <td>
+                                    {% set colors = {'Low': 'success', 'Normal': 'info', 'High': 'warning', 'Heavy': 'danger'} %}
+                                    <span class="badge bg-{{ colors[result.predicted_traffic_level] }}">
+                                        {{ result.predicted_traffic_level }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                            {% if results|length > 50 %}
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">
+                                    <small>... and {{ results|length - 50 }} more results</small>
+                                </td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <!-- Upload Instructions -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>How It Works</h5>
+            </div>
+            <div class="card-body">
+                <div class="d-flex align-items-start mb-3">
+                    <div class="flex-shrink-0">
+                        <span class="badge bg-primary rounded-pill">1</span>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6>Prepare Your Data</h6>
+                        <p class="mb-0 small text-muted">
+                            Create a CSV file with the required columns: vehicle_count, hour, day_of_week, weather_condition, and road_type.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="d-flex align-items-start mb-3">
+                    <div class="flex-shrink-0">
+                        <span class="badge bg-primary rounded-pill">2</span>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6>Upload Your File</h6>
+                        <p class="mb-0 small text-muted">
+                            Select and upload your CSV file using the form. The system will validate the format and columns.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="d-flex align-items-start mb-3">
+                    <div class="flex-shrink-0">
+                        <span class="badge bg-primary rounded-pill">3</span>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6>Get Predictions</h6>
+                        <p class="mb-0 small text-muted">
+                            Our Random Forest model will process each row and predict the traffic level for all your data points.
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="d-flex align-items-start">
+                    <div class="flex-shrink-0">
+                        <span class="badge bg-primary rounded-pill">4</span>
+                    </div>
+                    <div class="flex-grow-1 ms-3">
+                        <h6>Download Results</h6>
+                        <p class="mb-0 small text-muted">
+                            View the results in a summary chart and detailed table, then download the complete results with predictions.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Benefits Card -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="fas fa-star me-2"></i>Benefits</h6>
+            </div>
+            <div class="card-body">
+                <ul class="list-unstyled">
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        <strong>Bulk Processing:</strong> Process hundreds of records at once
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        <strong>Data Validation:</strong> Automatic format and range checking
+                    </li>
+                    <li class="mb-2">
+                        <i class="fas fa-check text-success me-2"></i>
+                        <strong>Visual Analysis:</strong> Charts and graphs for quick insights
+                    </li>
+                    <li class="mb-0">
+                        <i class="fas fa-check text-success me-2"></i>
+                        <strong>Export Results:</strong> Download predictions for further analysis
+                    </li>
+                </ul>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+{% if results_chart %}
+    // Render results chart
+    var resultsData = {{ results_chart|safe }};
+    Plotly.newPlot('resultsChart', resultsData.data, resultsData.layout, {responsive: true});
+{% endif %}
+
+function generateSampleCSV() {
+    // Generate sample CSV data
+    const headers = ['vehicle_count', 'hour', 'day_of_week', 'weather_condition', 'road_type'];
+    const sampleData = [
+        [150, 8, 1, 0, 1],
+        [300, 17, 4, 1, 0],
+        [75, 14, 6, 0, 3],
+        [220, 7, 2, 0, 1],
+        [180, 18, 4, 2, 0],
+        [90, 10, 5, 0, 2],
+        [250, 16, 3, 1, 1],
+        [120, 13, 0, 0, 2],
+        [350, 8, 1, 0, 0],
+        [60, 22, 6, 0, 3]
+    ];
+    
+    // Create CSV content
+    let csvContent = headers.join(',') + '\n';
+    sampleData.forEach(row => {
+        csvContent += row.join(',') + '\n';
+    });
+    
+    // Download file
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    a.download = 'sample_traffic_data.csv';
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+}
+
+{% if results %}
+function downloadResults() {
+    // Prepare CSV content with results
+    const headers = ['vehicle_count', 'hour', 'day_of_week', 'weather_condition', 'road_type', 'predicted_traffic_level'];
+    let csvContent = headers.join(',') + '\n';
+    
+    {% for result in results %}
+    csvContent += '{{ result.vehicle_count }},{{ result.hour }},{{ result.day_of_week }},{{ result.weather_condition }},{{ result.road_type }},{{ result.predicted_traffic_level }}\n';
+    {% endfor %}
+    
+    // Download file
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.style.display = 'none';
+    a.href = url;
+    a.download = 'traffic_predictions_' + new Date().toISOString().split('T')[0] + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+}
+{% endif %}
+</script>
+{% endblock %}
