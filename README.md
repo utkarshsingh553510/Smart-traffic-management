@@ -4,14 +4,19 @@ A Flask-based web application that uses machine learning to predict traffic leve
 
 ## Features
 
-- **Beautiful Login System**: Modern glassmorphism design with animated gradients
+- **Beautiful Login System**: Modern glassmorphism design with animated gradients<img width="717" height="913" alt="Screenshot 2025-11-20 104142" src="https://github.com/user-attachments/assets/b37033b1-cc9c-48aa-bae4-7d958c2bed70" />
+
 - **ML-Powered Predictions**: Random Forest classifier for traffic level prediction
-- **Interactive Dashboard**: Real-time traffic trends and model performance metrics
-- **Batch Processing**: CSV file upload for bulk predictions
-- **Analytics**: Comprehensive traffic pattern analysis with interactive charts
-- **Secure Authentication**: User session management with demo accounts
+- **Interactive Dashboard**: Real-time traffic trends and model performance metrics<img width="1663" height="891" alt="Screenshot 2025-11-20 104258" src="https://github.com/user-attachments/assets/174b056f-7adf-4d40-91e8-6f4272c4d9a1" />
+- **Batch Processing**: CSV file upload for bulk prediction<img width="1783" height="874" alt="Screenshot 2025-11-20 104351" src="https://github.com/user-attachments/assets/4c6fbf0b-25ff-445f-83ef-523ae5750f88" />
+s
+- **Analytics**: Comprehensive traffic pattern analysis with interactive charts<img width="1853" height="892" alt="Screenshot 2025-11-20 104421" src="https://github.com/user-attachments/assets/510193ca-15fc-4394-a7d7-2d28db6eab5a" />
+
+- **Secure Authentication**: User session management with demo accounts<img width="717" height="913" alt="Screenshot 2025-11-20 104142" src="https://github.com/user-attachments/assets/420fa1d4-f26d-4805-943b-9c11bc2dd337" />
+
 
 ## Demo Accounts
+<img width="717" height="913" alt="Screenshot 2025-11-20 104142" src="https://github.com/user-attachments/assets/6880a9c9-fb84-4331-9653-ae117145bcad" />
 
 - **Username**: `admin` | **Password**: `traffic123`
 - **Username**: `demo` | **Password**: `demo123`
